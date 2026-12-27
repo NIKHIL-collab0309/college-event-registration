@@ -49,9 +49,9 @@ function adminOnly(req, res, next) {
 // --- AUTH ---
 app.post("/register", async (req, res) => {
   try {
-    const { name, email, password } = req.body;
-    if (!name || !email || !password || password.length < 6) {
-      return res.status(400).json({ message: "Valid name, email, and password (6+ chars) required." });
+    const { name, email, password, phone } = req.body;
+    if (!name || !email || !password || !phone || password.length < 6) {
+      return res.status(400).json({ message: "Valid name, email, phone, and password (6+ chars) required." });
     }
 
     const existing = await User.findOne({ email: email.toLowerCase() });
@@ -60,7 +60,7 @@ app.post("/register", async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    await User.create({ name, email, password: hashedPassword });
+    await User.create({ name, email, password: hashedPassword, phone });
 
     try {
       await transporter.sendMail({
@@ -103,6 +103,7 @@ app.post("/login", async (req, res) => {
         email: user.email,
         role: user.role,
         college: user.college,
+        phone: user.phone,
       },
     });
   } catch (err) {
@@ -152,7 +153,7 @@ app.delete("/events/:id", protect, adminOnly, async (req, res) => {
 // --- REGISTRATIONS ---
 app.post("/registrations", protect, async (req, res) => {
   try {
-    const { eventId, college, teamName } = req.body;
+    const { eventId, college, teamName, phone } = req.body;
     const event = await Event.findById(eventId);
     if (!event) return res.status(404).json({ message: "Event not found" });
 
@@ -161,14 +162,21 @@ app.post("/registrations", protect, async (req, res) => {
       return res.status(400).json({ message: "This event is full." });
     }
 
+    const user = await User.findById(req.user.id);
+    const finalPhone = phone?.trim() || user?.phone || "";
+    if (!finalPhone) {
+      return res.status(400).json({ message: "Phone number is required." });
+    }
+
     const registration = await Registration.create({
       user: req.user.id,
       event: eventId,
       college,
+      phone: finalPhone,
       teamName: teamName?.trim() || "Solo Participant",
     });
 
-    await User.findByIdAndUpdate(req.user.id, { college });
+    await User.findByIdAndUpdate(req.user.id, { college, phone: finalPhone });
     const populated = await registration.populate("event");
 
     try {

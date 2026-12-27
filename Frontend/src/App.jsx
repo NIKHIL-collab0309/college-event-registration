@@ -9,6 +9,7 @@ function App() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [phone, setPhone] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [user, setUser] = useState(null);
 
@@ -95,7 +96,7 @@ function App() {
     setStatusMessage("Connecting to server...");
 
     const endpoint = isLogin ? `${API}/login` : `${API}/register`;
-    const payload = isLogin ? { email, password } : { name, email, password };
+    const payload = isLogin ? { email, password } : { name, email, password, phone };
 
     try {
       const response = await fetch(endpoint, {
@@ -115,6 +116,7 @@ function App() {
         localStorage.setItem("token", data.token);
         setUser(data.user);
         setCollege(data.user.college || "");
+        setPhone(data.user.phone || "");
         setStatusMessage("");
         setBookingMessage("");
         setAdminMsg("");
@@ -152,6 +154,7 @@ function App() {
           eventId: currentEventInfo._id,
           college,
           teamName,
+          phone,
         }),
       });
 
@@ -232,13 +235,14 @@ function App() {
     const rows = allRegs.filter((r) =>
       regFilterEvent === "ALL" ? true : r.event?._id === regFilterEvent
     );
-    const headers = ["Student Name", "Email", "College", "Event", "Category", "Team"];
+    const headers = ["Student Name", "Email", "Phone", "College", "Event", "Category", "Team"];
     const csvLines = [
       headers.join(","),
       ...rows.map((r) =>
         [
           r.user?.name || "",
           r.user?.email || "",
+          r.phone || r.user?.phone || "",
           r.college || "",
           r.event?.name || "",
           r.event?.category || "",
@@ -470,6 +474,7 @@ function App() {
                     <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.2)", color: "#94a3b8" }}>
                       <th style={{ padding: "8px" }}>Student</th>
                       <th style={{ padding: "8px" }}>Email</th>
+                      <th style={{ padding: "8px" }}>Phone</th>
                       <th style={{ padding: "8px" }}>College</th>
                       <th style={{ padding: "8px" }}>Event</th>
                       <th style={{ padding: "8px" }}>Team</th>
@@ -483,6 +488,7 @@ function App() {
                       >
                         <td style={{ padding: "8px" }}>{r.user?.name}</td>
                         <td style={{ padding: "8px" }}>{r.user?.email}</td>
+                        <td style={{ padding: "8px" }}>{r.phone || r.user?.phone || "-"}</td>
                         <td style={{ padding: "8px" }}>{r.college}</td>
                         <td style={{ padding: "8px" }}>{r.event?.name}</td>
                         <td style={{ padding: "8px" }}>{r.teamName}</td>
@@ -646,6 +652,7 @@ function App() {
 
       <form onSubmit={handleAuthSubmit}>
         {!isLogin && (
+          <>
           <div className="form-group">
             <label>Full Name:</label>
             <input
@@ -656,6 +663,19 @@ function App() {
               required
             />
           </div>
+
+          <div className="form-group">
+                <label>Phone Number:</label>
+                <input
+                  type="tel"
+                  placeholder="Enter 10-digit phone number"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  pattern="[0-9]{10}"
+                  required
+                />
+              </div>
+              </>
         )}
 
         <div className="form-group">

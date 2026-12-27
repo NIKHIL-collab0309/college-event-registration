@@ -6,6 +6,7 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true }, // stored as bcrypt hash
   role: { type: String, enum: ["student", "admin"], default: "student" },
   college: { type: String, default: "" },
+  phone: { type: String, default: "", trim: true },
 }, { timestamps: true });
 
 const eventSchema = new mongoose.Schema({
@@ -20,6 +21,7 @@ const eventSchema = new mongoose.Schema({
 const registrationSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   event: { type: mongoose.Schema.Types.ObjectId, ref: "Event", required: true },
+  phone: { type: String, required: true, trim: true },
   college: { type: String, required: true },
   teamName: { type: String, default: "Solo Participant" },
 }, { timestamps: true });
